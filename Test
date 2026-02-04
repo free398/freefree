@@ -1,0 +1,491 @@
+/********************* Mục giả lập để login từ cloudflare cho acc HT ko xóa 1 */
+function getPub88BalanceViaWorker() {
+  const WORKER_URL = "https://pub88-login-proxy.free-c59.workers.dev/";
+
+  // Step 1: Login qua Worker
+  const loginPayload = {
+    action: "login",
+    username: "atcfhero01",
+    password: "123456",
+    ip: "113.23.45.67",
+    os: "Windows 10",
+    device: "Desktop",
+    browser: "Chrome"
+  };
+
+  const options = {
+    method: "post",
+    headers: { "Content-Type": "application/json" },
+    payload: JSON.stringify(loginPayload),
+    muteHttpExceptions: true
+  };
+
+  const loginRes = UrlFetchApp.fetch(WORKER_URL, options);
+  const loginData = JSON.parse(loginRes.getContentText());
+  Logger.log("🔑 LOGIN RESPONSE: " + JSON.stringify(loginData));
+
+  if (loginData.code !== 200 || !loginData.data?.token) {
+    Logger.log("❌ Login thất bại: " + loginRes.getContentText());
+    return;
+  }
+
+  const token = loginData.data.token;
+
+  // Step 2: Gọi action=profile để lấy thông tin tài khoản
+  const profilePayload = {
+    action: "profile",
+    token: token
+  };
+
+  const profileRes = UrlFetchApp.fetch(WORKER_URL, {
+    method: "post",
+    headers: { "Content-Type": "application/json" },
+    payload: JSON.stringify(profilePayload),
+    muteHttpExceptions: true
+  });
+
+  const profileData = JSON.parse(profileRes.getContentText());
+  Logger.log("👤 PROFILE RESPONSE: " + JSON.stringify(profileData));
+
+  const username = profileData.data?.username || "Unknown";
+  const balance = profileData.data?.balance || 0;
+
+  Logger.log(`💰 ${username} có số dư: ${balance} K`);
+
+  // Step 3: Gửi Discord (tùy chọn)
+  sendDiscordReport(username, balance);
+}
+function sendDiscordReport(username, balance) {
+  const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1380236796918501428/mbogLbjNo_d7_B4-2fNmGNaF6m2udHFGs5dDng4X54u0zSds9H87SIRYbPSoqZq18Veb"; // thay bằng webhook của team
+
+  const payload = {
+    username: "Account_Balance",
+    embeds: [{
+      title: "💰 Số tiền còn lại trong tài khoản",
+      description: `👤 ${username}\n💵 ${balance} K`,
+      color: 16776960,
+      footer: { text: "Cập nhật lúc " + new Date().toLocaleString("vi-VN") }
+    }]
+  };
+
+  UrlFetchApp.fetch(DISCORD_WEBHOOK, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+}
+
+/********************* Mục giả lập để login từ cloudflare cho acc KM ko xóa 1 */
+function getPub88BalanceViaWorker() {
+  const WORKER_URL_1 = "https://km-math-3897.free-c59.workers.dev/";
+
+  // Step 1: Login qua Worker
+  const loginPayload = {
+    action: "login",
+    username: "atcfhero01",
+    password: "123456",
+    ip: "113.23.45.67",
+    os: "Windows 10",
+    device: "Desktop",
+    browser: "Chrome"
+  };
+
+  const options = {
+    method: "post",
+    headers: { "Content-Type": "application/json" },
+    payload: JSON.stringify(loginPayload),
+    muteHttpExceptions: true
+  };
+
+  const loginRes = UrlFetchApp.fetch(WORKER_URL_1, options);
+  const loginData = JSON.parse(loginRes.getContentText());
+  Logger.log("🔑 LOGIN RESPONSE: " + JSON.stringify(loginData));
+
+  if (loginData.code !== 200 || !loginData.data?.token) {
+    Logger.log("❌ Login thất bại: " + loginRes.getContentText());
+    return;
+  }
+
+  const token = loginData.data.token;
+
+  // Step 2: Gọi action=profile để lấy thông tin tài khoản
+  const profilePayload = {
+    action: "profile",
+    token: token
+  };
+
+  const profileRes = UrlFetchApp.fetch(WORKER_URL_1, {
+    method: "post",
+    headers: { "Content-Type": "application/json" },
+    payload: JSON.stringify(profilePayload),
+    muteHttpExceptions: true
+  });
+
+  const profileData = JSON.parse(profileRes.getContentText());
+  Logger.log("👤 PROFILE RESPONSE: " + JSON.stringify(profileData));
+
+  const username = profileData.data?.username || "Unknown";
+  const balance = profileData.data?.balance || 0;
+
+  Logger.log(`💰 ${username} có số dư: ${balance} K`);
+
+  // Step 3: Gửi Discord (tùy chọn)
+  sendDiscordReport(username, balance);
+}
+function sendDiscordReport(username, balance) {
+  const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1380236796918501428/mbogLbjNo_d7_B4-2fNmGNaF6m2udHFGs5dDng4X54u0zSds9H87SIRYbPSoqZq18Veb"; // thay bằng webhook của team
+
+  const payload = {
+    username: "Account_Balance",
+    embeds: [{
+      title: "💰 Số tiền còn lại trong tài khoản",
+      description: `👤 ${username}\n💵 ${balance} K`,
+      color: 16776960,
+      footer: { text: "Cập nhật lúc " + new Date().toLocaleString("vi-VN") }
+    }]
+  };
+
+  UrlFetchApp.fetch(DISCORD_WEBHOOK, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+}
+
+/********************************************************  Code chính */
+/**  Tạo menu trên sheet */
+function onOpen() {
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu("✅ Gửi list acc HT")
+    .addItem("🔁 Gửi acc HT", "checkHTAllBrands")
+    .addSeparator()
+    .addToUi();
+
+  ui.createMenu("✅Gửi list acc KM ")
+    .addItem("🔁 Gửi acc KM", "checkKMAllBrands")
+    .addSeparator()
+    .addToUi();
+
+}
+
+/**  Tạo trigger */
+function sendallacc() {
+  checkHTAllBrands();
+  Utilities.sleep(30000); // đợi 10s tránh Discord rate limit
+  checkKMAllBrands();
+}
+function createDailyHT() {
+  ScriptApp.newTrigger("checkHTAllBrands")
+    .timeBased()
+    .atHour(7) // chỉnh giờ bạn muốn
+    .nearMinute(50)
+    .everyDays(1)
+    .inTimezone("Asia/Ho_Chi_Minh")
+    .create();
+}
+function createDailyKM() {
+  ScriptApp.newTrigger("checkKMAllBrands")
+    .timeBased()
+    .atHour(8) // chỉnh giờ bạn muốn
+    .nearMinute(30)
+    .everyDays(1)
+    .inTimezone("Asia/Ho_Chi_Minh")
+    .create();
+}
+
+/**  Code chính chạy và gửi acc Hoàn trả vào discord */
+
+function checkHTAllBrands() {
+  const SHEET_NAME = "Account HT";
+  const WORKER_URL = "https://pub88-login-proxy.free-c59.workers.dev/"; // Link Cloudflare Worker này mình cứ giữ nguyên 
+  const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1430267454612963561/ILwDy77teKNpBCYX-TgTILLSNv1NpgFJoI5sbp4pnrOwWQLzQ6WVmDe6knUDXAofC9cW"; //  thay bằng webhook của team chính
+  // const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1380236796918501428/mbogLbjNo_d7_B4-2fNmGNaF6m2udHFGs5dDng4X54u0zSds9H87SIRYbPSoqZq18Veb"; // // discord test
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const data = sheet.getDataRange().getValues();
+  const now = new Date().toLocaleString("vi-VN");
+  const brandResults = {};
+
+  for (let i = 1; i < data.length; i++) {
+    const brand = data[i][0]?.trim();
+    const username = data[i][1];
+    const password = data[i][2];
+    const phone = data[i][5]; // đọc từ cột Phone do BTC rút tiền cần 5 số dthoai cuối
+    if (!brand || !username || !password) continue;
+
+    const domain = brand.toLowerCase();
+    Logger.log(`🔍 Check ${brand} - ${username}`);
+
+    try {
+      // Login
+      const loginPayload = {
+        action: "login",
+        username,
+        password,
+        domain,
+        ip: "113.23.45.67",
+        os: "Windows 10",
+        device: "Desktop",
+        browser: "Chrome"
+      };
+
+      const loginRes = UrlFetchApp.fetch(WORKER_URL, {
+        method: "post",
+        headers: { "Content-Type": "application/json" },
+        payload: JSON.stringify(loginPayload),
+        muteHttpExceptions: true
+      });
+
+      const loginData = JSON.parse(loginRes.getContentText());
+      if (loginData.code !== 200 || !loginData.data?.token) {
+        sheet.getRange(i + 1, 6).setValue("❌ Login failed");
+        continue;
+      }
+
+      const token = loginData.data.token;
+
+      // Lấy profile (balance + id)
+      const profilePayload = {
+        action: "profile",
+        domain,
+        token
+      };
+
+      const profileRes = UrlFetchApp.fetch(WORKER_URL, {
+        method: "post",
+        headers: { "Content-Type": "application/json" },
+        payload: JSON.stringify(profilePayload),
+        muteHttpExceptions: true
+      });
+
+      const profileData = JSON.parse(profileRes.getContentText());
+      const balance = profileData.data?.balance ?? 0;
+      const userId = profileData.data?.id ?? profileData.data?.member_id ?? "N/A"; // lấy ID linh hoạt
+
+      // Cập nhật sheet
+      sheet.getRange(i + 1, 4).setValue(balance);
+      sheet.getRange(i + 1, 5).setValue(now);
+      sheet.getRange(i + 1, 7).setValue(userId); // Ghi ID vào cột H
+
+      // Gom kết quả theo brand
+      // Chỉ lưu vào brandResults nếu balance > 100
+      if (balance > 90) { //bỏ hàm if này nếu muốn show gửi rp acc tiền =0
+        if (!brandResults[brand]) brandResults[brand] = [];
+        brandResults[brand].push({ username, password, userId, balance, phone });
+      }
+
+
+      Utilities.sleep(5000 + Math.random() * 10000);
+
+    } catch (err) {
+      sheet.getRange(i + 1, 9).setValue("⚠️ " + err.message);
+    }
+  }
+
+  // Gửi tất cả brand chung trong 1 tin
+  sendHTAllBrandEmbedsToDiscord(DISCORD_WEBHOOK, brandResults, now);
+}
+// Gửi all brand chung 1 embeds
+function sendHTAllBrandEmbedsToDiscord(webhookUrl, brandResults, time) {
+  let fullDescription = `**Số tiền acc Hoàn trả(ko tính nhận 100k) các brand** \n Update: ${time}\n→ **[List acc HT](https://docs.google.com/spreadsheets/d/1i0Jd_BHeqgdfp2hRwXITSUXLP-yK88dCeO34R8PQBBU/edit?gid=0#gid=0)**\n\n`;
+
+  const zws = "\u200B"; // zero-width space (Discord hiển thị nhưng không copy)
+
+  // format report có thể tự điều chỉnh theo sở thích
+  for (const brand in brandResults) {
+    const accList = brandResults[brand]
+      .map(acc => {
+        // 🔹 Làm sạch dữ liệu (xoá xuống dòng, trim khoảng trắng)
+        const user = acc.username || "";
+        const pass = acc.password || "";
+        const id = acc.userId || "";
+        const money = acc.balance || "0";
+        const phone = acc.phone || "";
+
+
+        return ` 👨‍💻${user}${zws} 🔑${pass}${zws} 🆔${id}${zws} 💸${money}${zws} 📱${phone}${zws}`;
+      })
+      .join("\n");
+    fullDescription += `**- ${brand}**\`\`\`\n- Ví rút Crypto TRC20: TG8wPXXBJDo3uHx1jJNTkvD93h5h5WsmSh${zws} \n${accList}\n\`\`\`\n`;
+  }
+  const payload = {
+    username: "Account_HT",
+    content: fullDescription
+  };
+
+  UrlFetchApp.fetch(webhookUrl, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+}
+
+
+
+/**  Code chính chạy và gửi acc Khuyến mãi vào discord */
+// Code chính gửi số tiền acc KM
+function checkKMAllBrands() {
+  const SHEET_NAME = "Account KM";
+  const WORKER_URL_1 = "https://km-math-3897.free-c59.workers.dev/"; // Link Cloudflare Worker này mình cứ giữ nguyên 
+  const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1432993679810756679/9ZGg7_K50rnH4hC70hlxARQu1sFXb5sRpYEbem5yuNKFSp8GhFzpvY2s9aXaKSmfbVF2"; //  thay bằng webhook của team
+  // const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1432557054878421002/d8ZFAlBLPzHRI27hy7sqYwgR-HUAM9HIfdahq4h6a47TCmYStFK32zChOoStHbTORknO"; // discord test
+
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const data = sheet.getDataRange().getValues();
+  const now = new Date().toLocaleString("vi-VN");
+  const brandResults = {};
+
+
+  for (let i = 1; i < data.length; i++) {
+    const brand = data[i][0]?.trim();
+    const username = data[i][1];
+    const password = data[i][2];
+    const phone = data[i][5]; //  đọc từ cột Phone 
+    if (!brand || !username || !password) continue;
+
+    const domain = brand.toLowerCase();
+    Logger.log(`🔍 Check ${brand} - ${username}`);
+
+    try {
+      // Step 1️⃣ - Login
+      const loginPayload = {
+        action: "login",
+        username,
+        password,
+        domain,
+        ip: "113.23.45.67",
+        os: "Windows 10",
+        device: "Desktop",
+        browser: "Chrome"
+      };
+
+      const loginRes = UrlFetchApp.fetch(WORKER_URL_1, {
+        method: "post",
+        headers: { "Content-Type": "application/json" },
+        payload: JSON.stringify(loginPayload),
+        muteHttpExceptions: true
+      });
+
+      const loginData = JSON.parse(loginRes.getContentText());
+      if (loginData.code !== 200 || !loginData.data?.token) {
+        sheet.getRange(i + 1, 6).setValue("❌ Login failed");
+        continue;
+      }
+
+      const token = loginData.data.token;
+
+      // Step 2️⃣ - Lấy profile (balance + id)
+      const profilePayload = {
+        action: "profile",
+        domain,
+        token
+      };
+
+      const profileRes = UrlFetchApp.fetch(WORKER_URL_1, {
+        method: "post",
+        headers: { "Content-Type": "application/json" },
+        payload: JSON.stringify(profilePayload),
+        muteHttpExceptions: true
+      });
+
+      const profileData = JSON.parse(profileRes.getContentText());
+      const balance = profileData.data?.balance ?? 0;
+      const userId = profileData.data?.id ?? profileData.data?.member_id ?? "N/A"; //  lấy ID linh hoạt
+      const planType = profileData.data?.plan_type ?? ""; //  thêm dòng này
+
+
+      //  Cập nhật sheet
+      sheet.getRange(i + 1, 4).setValue(balance);
+      sheet.getRange(i + 1, 5).setValue(now);
+      // sheet.getRange(i + 1, 6).setValue("✅ OK");
+      sheet.getRange(i + 1, 7).setValue(userId); //  Ghi ID vào cột G
+
+
+      //  Gom kết quả theo brand
+      //  Chỉ lưu vào brandResults nếu balance > 0
+      // if (balance > 0) { //bỏ hàm if này nếu muốn show gửi rp acc tiền =0
+
+      // }
+      if (!brandResults[brand]) brandResults[brand] = [];
+      brandResults[brand].push({ username, password, userId, balance, phone, planType });
+
+      Utilities.sleep(5000 + Math.random() * 10000);
+
+    } catch (err) {
+      sheet.getRange(i + 1, 9).setValue("⚠️ " + err.message);
+    }
+  }
+
+  //  Gửi tất cả brand chung trong 1 tin
+  sendKMAllBrandEmbedsToDiscord(DISCORD_WEBHOOK, brandResults, now);
+}
+
+
+//  Đọc danh sách Discord tag từ sheet "Config"
+function getDiscordTagsFromSheet() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Config");
+  const data = sheet.getDataRange().getValues();
+  const tags = {};
+
+  for (let i = 1; i < data.length; i++) {
+    const name = data[i][0];
+    const discordId = data[i][1];
+    if (name && discordId) {
+      tags[name.trim()] = `<@${discordId}>`;
+    }
+  }
+  return tags;
+}
+
+// Gủi all brand chung 1 embeds
+function sendKMAllBrandEmbedsToDiscord(webhookUrl, brandResults, time) {
+  let fullDescription = `**Số tiền acc Khuyến Mãi 100% các brand** \n Update: ${time}\n→ **[List acc KM](https://docs.google.com/spreadsheets/d/1i0Jd_BHeqgdfp2hRwXITSUXLP-yK88dCeO34R8PQBBU/edit?gid=1207712431#gid=1207712431)**\n\n`;
+
+  const tags = getDiscordTagsFromSheet(); // Lấy mapping brand → Discord tag
+  const allTags = Object.values(tags).join(" "); // gom tất cả tag Discord lại
+  const zws = "\u200B"; // zero-width space (Discord hiển thị nhưng không copy)
+
+  let needTopUp = false; //  cờ kiểm tra có acc nào balance = 0 không
+
+  // format report có thể tự điều chỉnh theo sở thích
+  for (const brand in brandResults) {
+    const accList = brandResults[brand]
+      .map(acc => {
+        // 🔹 Làm sạch dữ liệu (xoá xuống dòng, trim khoảng trắng)
+        const user = acc.username || "";
+        const pass = acc.password || "";
+        const id = acc.userId || "";
+        const money = acc.balance || "0";
+        const phone = acc.phone || "";
+        const type = acc.planType || "";
+
+        // kiểm tra nếu balance = 0
+        if (acc.planType == "COMMISSION") needTopUp = true;
+
+        return `👩‍💻${user}${zws} 🔑${pass}${zws} 🆔${id}${zws} 💸${money}${zws} 📱${phone}${zws} Loại:${type}${zws}`;
+      })
+      .join("\n");
+    fullDescription += `**- ${brand}**\`\`\`\n${accList}\n\`\`\`\n`;
+  }
+
+  //  acc hết km sẽ báo
+  if (needTopUp) {
+    fullDescription += `⚠️ Bộ acc KM một số acc đã hết - Team check tạo mới nhen !\n${allTags}\n`;
+  }
+  const payload = {
+    username: "Account_KM",
+    content: fullDescription
+  };
+
+  UrlFetchApp.fetch(webhookUrl, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+}
+
+
